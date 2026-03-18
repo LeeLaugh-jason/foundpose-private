@@ -1,7 +1,7 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 #!/usr/bin/env python3
 
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 
 import kornia
 import torch
@@ -15,12 +15,44 @@ from utils import dinov2_utils
 logger: logging.Logger = logging.get_logger()
 
 
-def make_feature_extractor(model_name: str) -> torch.nn.Module:
+# def make_feature_extractor(
+#     model_name: str,
+#     backend: str = "torch",
+#     om_path: Optional[str] = None,
+# ):
+#     if backend == "torch":
+#         if model_name.startswith("dinov2_"):
+#             return dinov2_utils.DinoFeatureExtractor(model_name=model_name)
+#         raise NotImplementedError(model_name)
 
-    if model_name.startswith("dinov2_"):
-        return dinov2_utils.DinoFeatureExtractor(model_name=model_name)
-    else:
+#     if backend == "ascend_om":
+#         from utils.ascend_om_extractor import AscendOMFeatureExtractor
+#         return AscendOMFeatureExtractor(model_name=model_name, om_path=om_path)
+
+#     raise ValueError(f"Unknown backend: {backend}")
+
+def make_feature_extractor(
+    model_name: str,
+    backend: str = "torch",
+    om_path: Optional[str] = None,
+):
+    if backend == "torch":
+        if model_name.startswith("dinov2_"):
+            return dinov2_utils.DinoFeatureExtractor(model_name=model_name)
         raise NotImplementedError(model_name)
+
+    if backend == "ascend_om":
+        from utils.ascend_om_extractor import AscendOMFeatureExtractor
+        return AscendOMFeatureExtractor(
+            model_name=model_name,
+            om_path=om_path,
+            device_id=0,
+            input_shape=(1, 3, 420, 420),
+            # output_shape=(1, 1024, 30, 30),
+            output_shape=(1, 921600),
+        )
+
+    raise ValueError(f"Unknown backend: {backend}")
 
 def generate_grid_points(
     grid_size: Tuple[int, int],

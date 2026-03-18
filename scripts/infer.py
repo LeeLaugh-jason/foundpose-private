@@ -99,6 +99,11 @@ class InferOpts(NamedTuple):
     vis_for_paper: bool = True
     debug: bool = True
 
+    # add for npu
+    extractor_backend: str = "torch"      # torch / ascend_om
+    extractor_om_path: str = ""
+    extractor_input_shape: Tuple[int, int] = (420, 420)
+
 
 def infer(opts: InferOpts) -> None:
 
@@ -121,11 +126,32 @@ def infer(opts: InferOpts) -> None:
         detections = infer_pose_util.load_detections_in_bop_format(path)
 
 
-    # Prepare feature extractor.
-    extractor = feature_util.make_feature_extractor(opts.extractor_name)
-    # Prepare a device.
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    extractor.to(device)
+    # # Prepare feature extractor.
+    # extractor = feature_util.make_feature_extractor(opts.extractor_name)
+    # # Prepare a device.
+    # device = "cuda" if torch.cuda.is_available() else "cpu"
+    # extractor.to(device)
+
+    extractor = feature_util.make_feature_extractor(
+        opts.extractor_name,
+        backend=opts.extractor_backend,
+        om_path=opts.extractor_om_path if opts.extractor_om_path else None,
+    )
+
+    # pipeline_device = "cpu"
+    # if opts.extractor_backend == "torch":
+    #     torch_device = "cuda" if torch.cuda.is_available() else "cpu"
+    #     extractor.to(torch_device)
+    #     pipeline_device = torch_device
+    # else:
+    #     torch_device = "cpu"
+
+    if opts.extractor_backend == "torch":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        extractor.to(device)
+        pipeline_device = device
+    else:
+        pipeline_device = "cpu"
 
     # Get IDs of objects to process.
     object_lids = opts.object_lids
